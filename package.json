@@ -1,34 +1,29 @@
 {
-  "name": "antigravity-universal-ai-bridge",
-  "version": "2.2.1",
-  "description": "Use the Web AI you already pay for (Gemini, Claude, ChatGPT, DeepSeek) directly inside Antigravity IDE.",
+  "name": "antigravity-gemini-web-bridge",
+  "version": "2.8.0",
+  "description": "On-demand multi-window MCP bridge connecting Antigravity IDE to logged-in Web AI browser tabs (Gemini, AI Studio, Claude, ChatGPT, DeepSeek), featuring true-parallel batch execution, reference image upload, auto image download, smart chat reuse/dedup, and flat-window tiling.",
   "private": true,
   "type": "commonjs",
   "license": "GPL-3.0-or-later",
-  "author": "Eyad <Trignod.ai>",
-  "homepage": "https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge.git"
-  },
-  "bugs": {
-    "url": "https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge/issues"
-  },
   "engines": {
     "node": ">=18"
   },
   "keywords": [
     "antigravity",
     "mcp",
+    "model-context-protocol",
     "chrome-extension",
     "gemini",
+    "ai-studio",
     "claude",
     "chatgpt",
     "deepseek",
-    "ai-bridge"
+    "ai-bridge",
+    "multi-window"
   ],
   "scripts": {
-    "check": "node --check extension/bridge.mjs && node --check extension/content.js && node -e \"JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8'));console.log('manifest ok')\""
+    "check": "node --check extension/bridge.mjs && node --check extension/background.js && node --check extension/content.js && node --check scripts/setup_mcp.mjs && node -e \"JSON.parse(require('fs').readFileSync('extension/manifest.json','utf8'));console.log('manifest ok')\"",
+    "setup": "node scripts/setup_mcp.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",

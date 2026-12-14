@@ -1,5 +1,6 @@
 node_modules/
 dist/
+downloads/
 *.zip
 .DS_Store
 Thumbs.db
@@ -7,5 +8,6 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Runtime logs (BRIDGE_LOG_FILE)
+# Runtime logs (BRIDGE_LOG_FILE) and installer backups
 *.log
+*.bak.*

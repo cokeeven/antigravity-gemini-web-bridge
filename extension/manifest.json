@@ -1,8 +1,27 @@
 {
     "manifest_version": 3,
-    "name": "Antigravity Universal AI Bridge — Powered by Trignod.ai",
-    "version": "2.2.1",
-    "description": "Universal Web AI Architect Bridge for Antigravity IDE. Powered by Trignod.ai",
+    "name": "Antigravity Web AI Bridge (Custom)",
+    "version": "2.8.0",
+    "description": "On-demand multi-window bridge between Antigravity IDE and your logged-in Web AI tabs (Gemini, AI Studio, Claude, ChatGPT, DeepSeek), with auto flat-window tiling, smart chat reuse/dedup, Chinese UI, and reference-image auto-save.",
+    "permissions": [
+        "windows",
+        "tabs",
+        "system.display"
+    ],
+    "background": {
+        "service_worker": "background.js"
+    },
+    "host_permissions": [
+        "https://gemini.google.com/*",
+        "https://*.googleusercontent.com/*",
+        "https://*.gstatic.com/*",
+        "https://aistudio.google.com/*",
+        "https://claude.ai/*",
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://*.oaiusercontent.com/*",
+        "https://chat.deepseek.com/*"
+    ],
     "content_scripts": [{
         "matches": [
             "https://gemini.google.com/*",
@@ -25,6 +44,6 @@
             "48": "icons/icon48.png",
             "128": "icons/icon128.png"
         },
-        "default_title": "Antigravity AI Bridge — Powered by Trignod.ai"
+        "default_title": "Antigravity Web AI Bridge (Custom)"
     }
 }

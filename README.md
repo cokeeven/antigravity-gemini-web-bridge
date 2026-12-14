@@ -1,130 +1,124 @@
 <div align="center">
 
-<img src="assets/mascot.png" alt="Antigravity Universal AI Bridge mascot" width="380">
+<img src="assets/mascot.png" alt="Antigravity Gemini Web Bridge mascot" width="360">
 
-# Antigravity Universal AI Bridge
+# Antigravity Gemini Web Bridge (`v2.8.0`)
 
-**Use the Web AI model you already pay for, directly inside Antigravity IDE.**
+**On-demand, multi-window MCP bridge connecting Google Antigravity IDE to your logged-in Web AI browser tabs (Gemini, AI Studio, Claude, ChatGPT, DeepSeek).**
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
-[![CI](https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge/actions/workflows/ci.yml/badge.svg)](https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Eyad-Eladawy/antigravity-universal-ai-bridge)](https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge/releases/latest)
-[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org)
+[![MCP](https://img.shields.io/badge/MCP-3%20tools-purple.svg)](#mcp-tools)
 
-Gemini · Claude · ChatGPT · DeepSeek
-
-[Download](https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge/releases/latest) · [Setup guide (PDF)](docs/Setup-Guide.pdf) · [Report a bug](https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge/issues/new/choose) · [Contribute](CONTRIBUTING.md)
+English · [简体中文](README_zh.md)
 
 </div>
 
 ---
 
-## What is it?
+## Overview
 
-The bridge connects **Antigravity IDE** to your already-open, logged-in **Web AI** tab (Gemini, Claude, ChatGPT or DeepSeek).
+This repository is an enhanced, **strictly on-demand** multi-window fork of [Eyad-Eladawy/antigravity-universal-ai-bridge](https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge).
 
-The IDE's local model is forced to act only as a **context gatherer and file executor**. All the heavy thinking (coding, debugging, architecture) is delegated to the Web AI model you prefer, and the answer is applied to your workspace files automatically. No copy-paste between browser and editor.
+Instead of hijacking your IDE's default coding workflow, it exposes 3 clean MCP tools (`web_ai_status`, `ask_web_ai`, `ask_web_ai_batch`) so Antigravity can collaborate with your logged-in **Gemini Web** (and AI Studio / Claude / ChatGPT / DeepSeek) browser windows whenever you explicitly ask for it—supporting **true-parallel multi-window image generation**, **local reference image uploads**, **auto original image download**, **smart chat reuse & deduplication**, and **automatic visible flat-window tiling**.
 
-> Same tools. Same subscription. A much stronger brain.
+---
 
-## How it works
+## What's New in `v2.8.0`
+
+- **Strictly On-Demand (Zero Hijacking)**: Never modifies `~/.gemini/GEMINI.md` and never scans hidden/sensitive directories like `.gemini`, `.agents`, or `.env`. Only explicit `filePaths` / `imagePaths` you provide are sent.
+- **True-Parallel Multi-Window Batch (`ask_web_ai_batch`)**: Dispatches multiple tasks simultaneously across independent Chrome windows/profiles in a single MCP call (`Promise.all`), prioritizing separate `windowId` instances.
+- **Auto Visible Flat-Window Tiling (`460×190`)**: Upon binding, `background.js` automatically arranges each bound window into a visible compact tile (`state: "normal"`, two columns on the right side of the screen — **never minimized**), preventing Chrome background tab throttling while keeping your workspace clear. Includes a one-click restore/re-tile toggle on the floating bar.
+- **Smart Chat Reuse & Deduplication**:
+  - Reuses unique active conversations by default.
+  - Detects when multiple bound windows share the same chat URL (`duplicateChat`) and automatically switches extra windows to a fresh chat before sending so parallel outputs never collide.
+  - Automatically falls back to a fresh chat and retries once if a reused chat fails or produces no image when `expectImage: true`.
+  - Supports an optional `newChat: true` flag to force a fresh conversation.
+- **Local Reference Image Upload (`imagePaths`)**: Automatically uploads local PNG/JPG/WebP/GIF reference images (up to 25 MB each) into the Web AI composer for scene swaps, style transfer, or multi-image analysis.
+- **Auto Original Image Download**: Fetches generated high-res images directly using your browser session cookies (via `background.js`) and saves them locally (`gemini_<label>_<timestamp>_<rand>.webp/png`).
+- **Custom Window Aliases & Bilingual UI**: Rename any bound tab via the floating `✏️` button (persisted per Chrome Profile) and works seamlessly across both Chinese and English Web AI interfaces.
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    A["1 · Antigravity IDE<br/>Agent chat"] --> B["2 · MCP server<br/>bridge.mjs<br/>ws://localhost:4545"]
-    B --> C["3 · Chrome extension<br/>content.js"]
-    C --> D["4 · Web AI tab<br/>your logged-in session"]
-    D -. "5 · changes applied to your files" .-> A
+    A["Antigravity IDE<br/>Agent / Skill"] -->|"MCP stdio"| B["extension/bridge.mjs<br/>ws://127.0.0.1:4545"]
+    B <-->|"Local WebSocket<br/>(Origin allowlist)"| C["extension/content.js<br/>Floating bar & DOM automation"]
+    C <-->|"MV3 Runtime Messages"| D["extension/background.js<br/>Flat-window tiling & image fetch"]
+    C <--> E["Logged-in Web AI Tab<br/>Gemini / AI Studio / Claude / ChatGPT / DeepSeek"]
 ```
 
-## Features
+---
 
-| | |
-|---|---|
-| **Universal support** | Gemini, Claude, ChatGPT and DeepSeek. Switch the active "Architect" with one click. |
-| **Delta tracking** | Full context is sent once per chat. Follow-ups only send what changed (saves tokens). |
-| **Context discovery** | Finds files like `STATE.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `REQUIREMENTS.md`, `.cursorrules`. |
-| **Human-in-the-loop** | Runs inside your real browser session over a local WebSocket. No API keys, no scraping accounts. |
-| **Auto rule injection** | Adds the required system rule to `~/.gemini/GEMINI.md` so the IDE model acts as executor, not author. |
+## MCP Tools
 
-## Requirements
+| Tool | Purpose | Key Parameters |
+| :--- | :--- | :--- |
+| **`web_ai_status`** | List bridge version and all bound tabs (`tabId`, `label`, `windowId`, `tileSlot`, `provider`, `busy`, `url`, `duplicateChat`). | *(none)* |
+| **`ask_web_ai`** | Send a prompt, review request, or image generation task to one bound window. | `task` *(required)*, `targetTab`, `imagePaths`, `filePaths`, `expectImage`, `newChat`, `saveImagesToDir`, `projectRoot` |
+| **`ask_web_ai_batch`** | Dispatch multiple tasks in **true parallel** across independent idle windows in a single call. | `tasks` *(required array)*, plus shared defaults `projectRoot`, `saveImagesToDir`, `expectImage`, `newChat` |
 
-- [Node.js](https://nodejs.org) 18+
-- Google Chrome (or any Chromium-based browser)
-- Antigravity IDE
+---
 
-## Install (3 steps)
+## Quick Start
 
-**1. Get the package.** Download `gemini-bridge.zip` from the [latest release](https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge/releases/latest) and extract it to a **permanent** folder, e.g. `D:/gemini-bridge`. The release already includes `node_modules`, so no terminal is needed.
+### Requirements
+- [Node.js](https://nodejs.org) **18+**
+- **Google Chrome** (or Chromium-based browser)
+- **Google Antigravity IDE**
 
-<details>
-<summary>Prefer building from source?</summary>
+### Option A: Windows One-Click Setup
+1. Clone or download this repository to a permanent directory (e.g. `D:\tools\antigravity-universal-ai-bridge`) and run:
+   ```bash
+   npm install
+   ```
+2. Double-click **`一键配置MCP.bat`** (or run `npm run setup`). It automatically:
+   - Checks your Node.js version;
+   - Backs up and safely merges `gemini-web-bridge` into `~/.gemini/config/mcp_config.json`;
+   - Installs the companion Antigravity skill to `~/.agents/skills/gemini-web-batch/SKILL.md`;
+   - Copies the `extension/` folder path to your clipboard.
+3. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select the `extension` folder.
+4. Click **Refresh** in Antigravity's **Manage MCPs** panel, open `https://gemini.google.com/app` or `https://gemini.google.com/image`, and click the floating pill at the top center until it turns green (`🟢`).
 
-```bash
-git clone https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge.git
-cd antigravity-universal-ai-bridge
-npm install
-```
-</details>
+### Option B: Manual Setup (macOS / Linux / Windows)
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Load `extension/` as an unpacked Chrome extension (`chrome://extensions` → **Developer mode** → **Load unpacked**).
+3. Add `gemini-web-bridge` to your Antigravity `mcp_config.json`:
+   ```json
+   {
+     "mcpServers": {
+       "gemini-web-bridge": {
+         "command": "node",
+         "args": ["/absolute/path/to/extension/bridge.mjs"]
+       }
+     }
+   }
+   ```
+4. *(Optional)* Copy `skill/gemini-web-batch/SKILL.md` to `~/.agents/skills/gemini-web-batch/SKILL.md`.
 
-**2. Load the Chrome extension.**
-1. Open `chrome://extensions`
-2. Enable **Developer mode** (top-right)
-3. Click **Load unpacked** and select the `extension` folder
-4. Make sure the extension is enabled
+---
 
-**3. Link the MCP server in Antigravity.** Open **Manage MCPs → View raw config** (`mcp_config.json`) and add (update the path to where you extracted it):
+## Multi-Window Concurrency Tips
 
-```json
-{
-  "mcpServers": {
-    "gemini-web-pro": {
-      "command": "node",
-      "args": ["D:/gemini-bridge/extension/bridge.mjs"]
-    }
-  }
-}
-```
+- **Keep every bound tab in its own visible window**: Chrome aggressively throttles hidden background tabs inside the same window. By default, binding a tab tiles it into a compact visible window (`460×190`) on the right side of your screen. Avoid stacking concurrent tabs into one window or minimizing them.
+- **Separate Chrome Profiles for separate accounts**: Create multiple Chrome Profiles, load the same `extension` folder in each, and assign friendly aliases via `✏️` (e.g., `acc-1`, `acc-2`).
 
-Save, then click **Refresh** in *Manage MCP servers*.
+---
 
-## Daily use
+## Privacy & Security
 
-1. Open a supported site in Chrome: `gemini.google.com`, `claude.ai`, `chatgpt.com` or `chat.deepseek.com`.
-2. Click the floating status button at the top of the page once, until it turns **green**.
-3. Type your task in the Antigravity **Agent chat** and press **Proceed**.
+- **100% Local**: WebSocket server binds strictly to `127.0.0.1:4545` with an explicit `ALLOWED_ORIGINS` allowlist (`gemini.google.com`, `aistudio.google.com`, `claude.ai`, `chatgpt.com`, `chat.openai.com`, `chat.deepseek.com`).
+- **Session Isolation**: Only tabs you explicitly bind (green pill) communicate with the bridge.
+- **No Config Tampering**: Does not modify `~/.gemini/GEMINI.md` or read workspace dotfiles unless explicitly requested.
 
-| Button | Meaning |
-|---|---|
-| ⚪ White | Standby. Click to dedicate this tab to Antigravity. |
-| 🟢 Green | Connected. This tab is the active Architect. |
-| 🔵 Blue | Processing an Antigravity task. |
-| 🟡 Yellow | Connecting. The IDE hasn't started the MCP server yet. |
+---
 
-Need a fresh full-context bundle? Just open a **New Chat** in the browser tab.
+## License & Credits
 
-## Troubleshooting
-
-- **`EADDRINUSE: address already in use :::4545`**: another bridge instance is running. End the Node.js processes in Task Manager, then click **Refresh** in Manage MCPs.
-- **Button stays yellow**: check that the path in `mcp_config.json` points to the exact location of `bridge.mjs`, then click **Refresh**.
-
-Full walkthrough with screenshots: [docs/Setup-Guide.pdf](docs/Setup-Guide.pdf).
-
-## Privacy & security
-
-- Everything runs **locally**. The extension talks to `ws://localhost:4545`; nothing is sent to a Trignod server.
-- On start, `bridge.mjs` **writes a rule block to `~/.gemini/GEMINI.md`** (only if it's not already there). Review [`extension/bridge.mjs`](extension/bridge.mjs) if you want to see exactly what it adds.
-- The extension only runs on the four AI sites listed in [`manifest.json`](extension/manifest.json).
-- Found a vulnerability? See [SECURITY.md](SECURITY.md).
-
-## Contributing
-
-Contributions are welcome. **All changes go through a pull request and need the maintainer's approval before merging.** Please read [CONTRIBUTING.md](CONTRIBUTING.md) first.
-
-## License
-
-[GPL-3.0](LICENSE) © 2026 Eyad / [Trignod.ai](https://trignod.ai)
-
-You are free to use, study, modify and share this project. If you distribute a modified version, it must stay open source under the same GPL-3.0 license.
-
-<div align="center"><sub>Powered by <b>Trignod.ai</b></sub></div>
+- Licensed under **[GPL-3.0-or-later](LICENSE)**.
+- Based on **[Eyad-Eladawy/antigravity-universal-ai-bridge](https://github.com/Eyad-Eladawy/antigravity-universal-ai-bridge)** (© 2026 Eyad / Trignod.ai).
